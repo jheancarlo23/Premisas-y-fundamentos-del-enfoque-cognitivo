@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartilla Digital 3D - Enfoque Cognitivo</title>
+    <!-- Fuentes tipográficas elegantes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* ==========================================
+           1. ESTILOS GENERALES Y LAYOUT
+           ========================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: radial-gradient(circle, #3b3b3b 0%, #1a1a1a 100%);
+            font-family: 'Lato', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: #2C3E50;
+            position: relative; /* Necesario para el pseudoelemento del fondo */
+        }
+
+        /* Fondo repetitivo y desenfocado con el logo de la UNAD */
+        body::before {
+            content: "";
+            position: absolute;
+            top: -5%;
+            left: -5%;
+            width: 110%;
+            height: 110%;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_unad_color.png');
+            background-repeat: repeat;
+            background-size: 150px; /* Tamaño del logo en el patrón */
+            opacity: 0.15; /* Transparencia para que no distraiga */
+            filter: blur(4px); /* Efecto de desenfoque */
+            z-index: -1; /* Envía el fondo detrás del libro */
+            pointer-events: none;
+        }
+
+        /* Controles de navegación */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            display: flex;
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .btn {
+            background-color: #C0392B;
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            font-family: 'Lato', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 12px 25px;
+            transition: background-color 0.3s, transform 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            background-color: #E74C3C;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn.hidden {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        /* ==========================================
+           2. ESTRUCTURA DEL LIBRO 3D
+           ========================================== */
+        .book-wrapper {
+            perspective: 1800px; /* Crea la profundidad 3D */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        .book {
+            width: 480px;
+            height: 680px;
+            position: relative;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            /* Inicialmente centrado (Estado cerrado) */
+            transform: translateX(0);
+        }
+
+        /* Hojas del libro */
+        .paper {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            border-radius: 2px 10px 10px 2px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.15);
+        }
+
+        .paper.flipped {
+            transform: rotateY(-180deg);
+            box-shadow: -2px 0 10px rgba(0,0,0,0.15);
+        }
+
+        /* Caras de las hojas */
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            backface-visibility: hidden; /* Oculta la parte de atrás al girar */
+            background-color: #FDFBF7; /* Color crema tipo papel */
+            border-radius: 2px 10px 10px 2px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 45px;
+        }
+
+        .back {
+            transform: rotateY(180deg);
+            border-radius: 10px 2px 2px 10px;
+        }
+
+        /* Sombras del pliegue (Lomo del libro) */
+        .front::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; bottom: 0; width: 40px;
+            background: linear-gradient(to right, rgba(0,0,0,0.12), transparent);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .back::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; width: 40px;
+            background: linear-gradient(to left, rgba(0,0,0,0.12), transparent);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           3. DISEÑO DE PORTADA Y CONTENIDO
+           ========================================== */
+        
+        /* Portada (Paper 1 - Front) */
+        #p1 .front {
+            background: linear-gradient(135deg, #1A365D 0%, #112240 100%);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 50px 40px;
+            border-left: 15px solid #0f1c30; /* Textura lomo duro */
+            box-shadow: inset 5px 0 15px rgba(0,0,0,0.5);
+        }
+
+        .cover-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 42px;
+            line-height: 1.2;
+            margin-bottom: 40px;
+            color: #FDFBF7;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            border-bottom: 2px solid #C0392B;
+            padding-bottom: 20px;
+        }
+
+        .cover-authors {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #cbd5e1;
+        }
+
+        .cover-authors h3 {
+            color: #C0392B;
+            font-family: 'Lato', sans-serif;
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        /* Tipografías del interior */
+        h2.page-title {
+            color: #1A365D;
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            border-bottom: 1px solid rgba(26, 54, 93, 0.15);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+
+        h3.section-title {
+            color: #C0392B;
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+
+        p, li {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin-bottom: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        strong {
+            color: #1A365D;
+        }
+
+        /* Elementos visuales */
+        .page-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin: 15px 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .icon-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #eee;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+
+        .icon-box i {
+            font-size: 24px;
+            color: #C0392B;
+            margin-top: 5px;
+        }
+
+        .icon-box p {
+            margin: 0;
+            font-size: 15px;
+        }
+
+        /* Nuevos estilos para autores y bibliografía */
+        .author-block {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(0,0,0,0.1);
+        }
+        .author-block:last-child {
+            border-bottom: none;
+        }
+        .author-block h4 {
+            color: #1A365D;
+            font-size: 17px;
+            margin-bottom: 4px;
+        }
+        .author-block p {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+        .author-block .ref {
+            font-size: 11px;
+            color: #C0392B;
+            font-style: italic;
+        }
+        
+        .bibliography {
+            font-size: 13px;
+        }
+        .bibliography p {
+            padding-left: 30px;
+            text-indent: -30px; /* Sangría francesa */
+            margin-bottom: 15px;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        /* Numeración de páginas */
+        .page-number {
+            position: absolute;
+            bottom: 20px;
+            font-size: 14px;
+            color: #94a3b8;
+            font-family: 'Playfair Display', serif;
+        }
+        .front .page-number { right: 25px; }
+        .back .page-number { left: 25px; }
+
+        /* Contraportada */
+        .back-cover {
+            background: linear-gradient(135deg, #112240 0%, #1A365D 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-right: 15px solid #0f1c30;
+        }
+        
+        /* Ajuste para pantallas pequeñas */
+        @media (max-width: 1000px) {
+            .book-wrapper { transform: scale(0.8); }
+        }
+        @media (max-width: 768px) {
+            .book-wrapper { transform: scale(0.6); }
+            .controls { bottom: 10px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Contenedor principal con perspectiva -->
+    <div class="book-wrapper">
+        <div class="book" id="book">
+            
+            <!-- HOJA 1 -->
+            <div class="paper" id="p1">
+                <!-- Portada (Frente Hoja 1) -->
+                <div class="front">
+                    <h1 class="cover-title">Premisas y fundamentos<br>del enfoque cognitivo</h1>
+                    <div class="cover-authors">
+                        <h3>Autores / Integrantes</h3>
+                        <p>Zayra Alvarez Palacio<br>
+                        Diana Judith Corredor Sanchez<br>
+                        Natalia Hincapie Zambrano<br>
+                        Silvana Osorio Arias<br>
+                        Jhean Carlo Rios Lopez</p>
+                    </div>
+                    <div style="margin-top: auto; color: rgba(255,255,255,0.5); font-size: 14px;">
+                        <i class="fa-solid fa-hand-pointer"></i> Abre el libro para comenzar
+                    </div>
+                </div>
+                <!-- Página 2 (Reverso Hoja 1) -->
+                <div class="back">
+                    <h2 class="page-title">Objeto de Estudio</h2>
+                    <img src="https://udeki.com/wp-content/uploads/2023/06/2304.i039.008.F.m004.c9.neuro-marketing-isometric-scaled.jpg" alt="Mente" class="page-image" style="height: 180px;">
+                    <p>El enfoque cognitivo centra su interés en los <strong>procesos mentales superiores</strong> que median entre el estímulo y la respuesta.</p>
+                    <p>A diferencia del conductismo tradicional, que se limitaba a la conducta observable, la psicología cognitiva abre la "caja negra" de la mente para estudiar cómo el ser humano percibe, atiende, procesa, almacena, recupera y utiliza la información del entorno.</p>
+                    <p>Entiende al individuo como un procesador activo de su realidad.</p>
+                    <span class="page-number">2</span>
+                </div>
+            </div>
+
+            <!-- HOJA 2 -->
+            <div class="paper" id="p2">
+                <!-- Página 3 (Frente Hoja 2) -->
+                <div class="front">
+                    <h2 class="page-title">Postulados y Premisas</h2>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-desktop"></i>
+                        <div>
+                            <strong>Metáfora del procesamiento:</strong> La mente humana funciona de manera análoga a un sistema informático (input, procesamiento interno y output o respuesta).
+                        </div>
+                    </div>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-arrows-split-up-and-left"></i>
+                        <div>
+                            <strong>Mediación cognitiva:</strong> El comportamiento y las emociones no son provocados directamente por los eventos externos, sino por la <em>interpretación</em> que hacemos de ellos.
+                        </div>
+                    </div>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-cloud-bolt"></i>
+                        <div>
+                            <strong>Raíces del malestar:</strong> Las alteraciones emocionales (ansiedad, depresión) resultan de formas disfuncionales o irracionales de procesar la información.
+                        </div>
+                    </div>
+                    <span class="page-number">3</span>
+                </div>
+                <!-- Página 4 (Reverso Hoja 2) -->
+                <div class="back">
+                    <h2 class="page-title">Autores Representativos I</h2>
+                    
+                    <div class="author-block">
+                        <h4>1. Jerome Bruner</h4>
+                        <p>Exploró la influencia de los factores cognitivos como la expectativa, la emoción y la motivación en la percepción. Una de sus principales teorías es el <strong>aprendizaje por descubrimiento</strong>.</p>
+                        <span class="ref">Ref: pág. 382-383 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+
+                    <div class="author-block">
+                        <h4>2. George Miller</h4>
+                        <p>Se centró en la capacidad limitada de la memoria y el procesamiento de la información. Según su teoría (7 más o menos 2), la memoria a corto plazo tiene una capacidad de 7 elementos simultáneos.</p>
+                        <span class="ref">Ref: pág. 384-385 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+
+                    <div class="author-block">
+                        <h4>3. Noam Chomsky</h4>
+                        <p>Formuló la teoría de la <strong>gramática generativa</strong>, criticando la explicación conductista. Propuso que nacemos con una estructura mental innata para el lenguaje.</p>
+                        <span class="ref">Ref: pág. 384-385 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+                    <span class="page-number">4</span>
+                </div>
+            </div>
+
+            <!-- HOJA 3 -->
+            <div class="paper" id="p3">
+                <!-- Página 5 (Frente Hoja 3) -->
+                <div class="front">
+                    <h2 class="page-title">Autores Representativos II</h2>
+                    
+                    <div class="author-block">
+                        <h4>4. Ulric Neisser</h4>
+                        <p>Define la cognición como los procesos mediante los cuales la información es transformada, reducida, elaborada, almacenada, recuperada y utilizada. Los humanos <strong>no son neutrales o pasivos</strong> hacia la información.</p>
+                        <span class="ref">Ref: pág. 385 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+
+                    <div class="author-block">
+                        <h4>5. Herbert Simon</h4>
+                        <p>Junto con Newell, desarrolló los principales programas de <strong>resolución de problemas y toma de decisiones</strong>, comparando el pensamiento humano con los sistemas computacionales.</p>
+                        <span class="ref">Ref: pág. 392-395 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+
+                    <div class="author-block">
+                        <h4>6. Allen Newell</h4>
+                        <p>A raíz de sus estudios en conjunto con Simon, fueron <strong>pioneros de la inteligencia artificial</strong>, evidenciando que el pensamiento puede moldearse computacionalmente.</p>
+                        <span class="ref">Ref: pág. 392-395 Historia de la psicología: un enfoque conceptual.</span>
+                    </div>
+                    <span class="page-number">5</span>
+                </div>
+                <!-- Página 6 (Reverso Hoja 3) -->
+                <div class="back">
+                    <h2 class="page-title">Conceptos Teóricos (I)</h2>
+                    <h3 class="section-title">1. Procesamiento de la información</h3>
+                    <p>La "revolución cognitiva" describe la mente como un <strong>sistema activo de procesamiento</strong> que organiza, codifica e interpreta estímulos, superando el reduccionismo conductista.(Greenwood, pp. 382–390)</p>
+                    
+                    <h3 class="section-title">2. Esquemas cognitivos</h3>
+                    <p>Desde la Terapia de Beck, se definen como <strong>reglas estables</strong> que organizan la experiencia. Median la evaluación de los eventos y determinan la interpretación emocional. Si son disfuncionales, crean vulnerabilidad psicopatológica.(Rodríguez & Escolano, 2015, p. 52.)</p>
+                    <span class="page-number">6</span>
+                </div>
+            </div>
+
+            <!-- HOJA 4 -->
+            <div class="paper" id="p4">
+                <!-- Página 7 (Frente Hoja 4) -->
+                <div class="front">
+                    <h2 class="page-title">Conceptos Teóricos (II)</h2>
+                    <h3 class="section-title">3. Creencias irracionales</h3>
+                    <p>En la TREC (Terapia Racional Emotivo Conductual) de Ellis, la perturbación no deriva del evento, sino de las creencias absolutistas. Se distinguen:</p>
+                    <ul>
+                        <li><strong>Primarias:</strong> éxito, aceptación.</li>
+                        <li><strong>Secundarias:</strong> exigencia, catastrofismo, condenación.(Rodríguez & Escolano, 2015, p. 52.)</li>
+                    </ul>
+
+                    <h3 class="section-title">4. Distorsiones cognitivas</h3>
+                    <p>Son <strong>errores sistemáticos</strong> de procesamiento que actúan como filtros negativos. Ejemplos:</p>
+                    <ul>
+                        <li>Catastrofismo.</li>
+                        <li>Sobregeneralización.</li>
+                        <li>Personalización o lectura de mente.(Rodríguez & Escolano, 2015, p. 54)</li>
+                    </ul>
+                    <span class="page-number">7</span>
+                </div>
+                <!-- Página 8 (Reverso Hoja 4) -->
+                <div class="back">
+                    <h2 class="page-title">Conceptos Teóricos (III)</h2>
+                    <h3 class="section-title">5. Cognición automática</h3>
+                    <p>Feldman (2022) muestra que muchas actitudes operan a un nivel <strong>implícito y automático</strong>, evidenciado por la Prueba de Asociación Implícita (IAT).</p>
+                    <p>El procesamiento cognitivo frecuentemente ocurre en "piloto automático".(Feldman, 2022, pp. 542–543)</p>
+
+                    <h3 class="section-title">6. Interdisciplinariedad</h3>
+                    <p>La psicología cognitiva dialoga con la neurociencia, la IA y la filosofía.</p>
+                    <p>Feldman introduce la <strong>neurociencia social</strong>, que estudia los correlatos neuronales de procesos complejos como la formación del prejuicio.</p>
+                    <span class="page-number">8</span>
+                </div>
+            </div>
+
+            <!-- HOJA 5 -->
+            <div class="paper" id="p5">
+                <!-- Página 9 (Frente Hoja 5) -->
+                <div class="front">
+                    <h2 class="page-title">Limitaciones y Críticas</h2>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-microchip"></i>
+                        <div>
+                            <strong>Mecanicismo:</strong> Al usar la metáfora del ordenador, minimiza la complejidad emocional humana y subestima los factores inconscientes.
+                        </div>
+                    </div>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-users-slash"></i>
+                        <div>
+                            <strong>Descuido del contexto:</strong> Se centra en el "aquí y el ahora", prestando poca atención a las causas históricas y determinantes socioeconómicos.
+                        </div>
+                    </div>
+                    <div class="icon-box">
+                        <i class="fa-solid fa-brain"></i>
+                        <div>
+                            <strong>Racionalidad estricta:</strong> Sobrestima que, modificando la lógica de un pensamiento, cambiará inevitablemente la emoción.
+                        </div>
+                    </div>
+                    <span class="page-number">9</span>
+                </div>
+                <!-- Página 10 (Reverso Hoja 5) -->
+                <div class="back">
+                    <h2 class="page-title">Técnicas de Intervención</h2>
+                    <img src="https://pymstatic.com/80723/conversions/tecnicas-reestructuracion-cognitiva-social.jpg" alt="Terapia" class="page-image" style="height: 150px;">
+                    <ul>
+                        <li><strong>Interpretación:</strong> Las emociones se activan por creencias previas, no por los hechos.</li>
+                        <li><strong>Reestructuración:</strong> Busca flexibilizar creencias; identificando y reemplazando pensamientos automáticos.</li>
+                        <li><strong>Diálogo Socrático:</strong> Guiar al paciente con preguntas para que evalúe la validez de sus creencias.</li>
+                        <li><strong>Práctica:</strong> Terapia activa que incluye experimentos conductuales.</li>
+                    </ul>
+                    <span class="page-number">10</span>
+                </div>
+            </div>
+
+            <!-- HOJA 6 -->
+            <div class="paper" id="p6">
+                <!-- Página 11 (Frente Hoja 6) -->
+                <div class="front bibliography">
+                    <h2 class="page-title">Bibliografía (1/2)</h2>
+                    <p>Feldman, R. S. (2022). <em>Psicología con aplicaciones Plus</em>. McGrawHill – Plus, 541-543. https://www.academia.edu/49871456/Psicologia_con_aplicaciones_en_paises_de</p>
+                    <p>Greenwood, J. D. (2011). <em>Historia de la psicología: un enfoque conceptual</em>. McGraw-Hill, 382-411. https://www.academia.edu/30530926/Greenwood_John_D_Historia_De_La_Psicologia_Un_Enfoque_Conceptual</p>
+                    <p>Rodríguez, J. R., & Escolano, A. F. (2015). La evaluación de creencias y actitudes disfuncionales en los modelos de Ellis y Beck: Similitudes y diferencias. <em>Revista Iberoamericana de Diagnóstico y Evaluación Psicológica, 2</em>(40), 51-61. https://diposit.ub.edu/dspace/handle/2445/108577</p>
+                    <span class="page-number">11</span>
+                </div>
+                <!-- Página 12 (Reverso Hoja 6) -->
+                <div class="back bibliography">
+                    <h2 class="page-title">Bibliografía (2/2)</h2>
+                    <p>Ruiz Roa, U., Navarro Obied, J., & Castro Hernández, C. (2018). <em>Enfoques, teorías y perspectivas de la psicología y sus programas académicos</em> (1ª ed.). Corporación Universitaria del Caribe - CECAR. https://www.studocu.com/bo/document/...</p>
+                    <p>Vital, A., Moreno, D., Hernández, D., & Bustos, J. (2015). <em>Enfoques contemporáneos de la psicología</em>. Repositorio Institucional UNAD, 19-35. https://repository.unad.edu.co/handle/10596/9669</p>
+                    <span class="page-number">12</span>
+                </div>
+            </div>
+
+            <!-- HOJA 7 -->
+            <div class="paper" id="p7">
+                <!-- Página 13 (Frente Hoja 7) -->
+                <div class="front">
+                    <!-- Página de descanso antes de la contraportada -->
+                    <div style="display: flex; height: 100%; justify-content: center; align-items: center;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/e/e1/Logo_unad_color.png" alt="UNAD Logo" style="width: 150px; opacity: 0.1; filter: grayscale(100%);">
+                    </div>
+                    <span class="page-number">13</span>
+                </div>
+                <!-- Contraportada (Reverso Hoja 7) -->
+                <div class="back back-cover">
+                    <div style="text-align: center;">
+                        <i class="fa-solid fa-book-open" style="font-size: 50px; color: #C0392B; margin-bottom: 20px;"></i>
+                        <h2 style="color: white; font-family: 'Playfair Display', serif;">Enfoques Contemporáneos<br>de la Psicología</h2>
+                        <p style="color: #cbd5e1; margin-top: 15px;">Universidad Nacional Abierta y a Distancia<br>UNAD - 2026</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Botones de Navegación -->
+    <div class="controls">
+        <button id="prev-btn" class="btn hidden"><i class="fa-solid fa-chevron-left"></i> Anterior</button>
+        <button id="next-btn" class="btn">Siguiente <i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <script>
+        // Referencias del DOM
+        const prevBtn = document.querySelector("#prev-btn");
+        const nextBtn = document.querySelector("#next-btn");
+        const book = document.querySelector("#book");
+        const papers = document.querySelectorAll(".paper");
+
+        // Lógica de estado
+        let currentLocation = 1;
+        let numOfPapers = papers.length;
+        let maxLocation = numOfPapers + 1;
+
+        // Configurar Z-index inicial para que se apilen correctamente
+        papers.forEach((paper, index) => {
+            paper.style.zIndex = numOfPapers - index;
+        });
+
+        // Funciones de movimiento del libro (Centrado dinámico)
+        function openBook() {
+            book.style.transform = "translateX(50%)";
+            prevBtn.classList.remove("hidden");
+        }
+
+        function closeBook(isAtBeginning) {
+            if(isAtBeginning) {
+                book.style.transform = "translateX(0%)";
+                prevBtn.classList.add("hidden");
+            } else {
+                book.style.transform = "translateX(100%)";
+                nextBtn.classList.add("hidden");
+            }
+        }
+
+        // Pasar página hacia adelante
+        function goNextPage() {
+            if(currentLocation < maxLocation) {
+                const currentPaper = papers[currentLocation - 1];
+                
+                // Animación de giro
+                currentPaper.classList.add("flipped");
+                
+                // Truco de Z-index para que la hoja pase por encima de todas mientras gira
+                currentPaper.style.zIndex = 50 + currentLocation; 
+                setTimeout(() => {
+                    // Al terminar, se asienta en el lado izquierdo con su z-index final
+                    currentPaper.style.zIndex = currentLocation;
+                }, 400); // Mitad del tiempo de transición
+
+                // Mover el libro completo para mantenerlo centrado
+                if(currentLocation === 1) {
+                    openBook();
+                } else if(currentLocation === numOfPapers) {
+                    closeBook(false);
+                }
+                
+                currentLocation++;
+                updateButtons();
+            }
+        }
+
+        // Volver página hacia atrás
+        function goPrevPage() {
+            if(currentLocation > 1) {
+                currentLocation--;
+                const currentPaper = papers[currentLocation - 1];
+                
+                // Animación de giro inverso
+                currentPaper.classList.remove("flipped");
+                
+                // Z-index alto mientras gira
+                currentPaper.style.zIndex = 50 + currentLocation;
+                setTimeout(() => {
+                    // Al terminar, vuelve al lado derecho con su z-index original
+                    currentPaper.style.zIndex = numOfPapers - currentLocation + 1;
+                }, 400);
+
+                // Mover el libro completo
+                if(currentLocation === 1) {
+                    closeBook(true);
+                } else if(currentLocation === numOfPapers) {
+                    openBook();
+                }
+                
+                updateButtons();
+            }
+        }
+
+        // Actualizar visibilidad de botones
+        function updateButtons() {
+            if(currentLocation === 1) {
+                prevBtn.classList.add("hidden");
+            } else {
+                prevBtn.classList.remove("hidden");
+            }
+
+            if(currentLocation === maxLocation) {
+                nextBtn.classList.add("hidden");
+            } else {
+                nextBtn.classList.remove("hidden");
+            }
+        }
+
+        // Event Listeners
+        nextBtn.addEventListener("click", goNextPage);
+        prevBtn.addEventListener("click", goPrevPage);
+
+    </script>
+</body>
+</html>
